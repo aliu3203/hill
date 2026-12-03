@@ -1,0 +1,30 @@
+# Fails a pull request whose package-lock.json the Amplify build can't install.
+#
+# The Amplify build image runs npm 10. A lockfile written by `npm install` on
+# npm 11 can drop entries npm 10 needs, and then every deploy fails at `npm ci`.
+# Fix a failure here with:  npx npm@10 install
+name: Lockfile works with npm 10
+
+on:
+  pull_request:
+    paths:
+      - package.json
+      - package-lock.json
+  push:
+    branches: [main]
+    paths:
+      - package.json
+      - package-lock.json
+
+jobs:
+  npm-ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Use npm 10, as on the Amplify build image
+        run: npm install -g npm@10 && npm --version
+      - name: npm ci (dry run)
+        run: npm ci --ignore-scripts --dry-run
