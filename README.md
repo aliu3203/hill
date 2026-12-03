@@ -29,6 +29,10 @@ npm run dev                    # in a second terminal: the app on http://localho
 
 Sign up with an `@ucla.edu` or `@g.ucla.edu` address; Cognito emails a six-digit code. To make someone a moderator, add them to the `moderators` group in the Cognito console.
 
+## Adding or updating packages
+
+Use npm 10, the version on the Amplify build image: `npx npm@10 install <package>`. A lockfile written by npm 11 can drop entries npm 10 needs, and then every deploy fails at `npm ci` without anything visible changing on the site. A GitHub check ("Lockfile works with npm 10") catches this on pull requests; if it fails, run `npx npm@10 install` and commit `package-lock.json`.
+
 ## Check it
 
 ```bash
