@@ -71,6 +71,26 @@ export function tagStyle(tags: (string | null)[] | null | undefined) {
   return first ? TAG_STYLE[first] : { emoji: "✨", tone: "#ebe5f6" };
 }
 
+// Builds a Google Calendar "Add to Calendar" deep-link URL.
+// No API key required — Google renders a pre-filled new-event form.
+export function buildGoogleCalendarUrl(event: HillEvent): string {
+  const { title, startsAt, endsAt, description, placeId, placeDetail } = event;
+  // Google Calendar wants UTC times in the format YYYYMMDDTHHmmssZ.
+  const stamp = (iso: string) => iso.replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const dates = `${stamp(startsAt)}/${stamp(endsAt)}`;
+  const place = placeById(placeId);
+  const locationParts = [place?.name ?? placeId, placeDetail].filter(Boolean);
+  const location = locationParts.join(", ");
+  const params = new URLSearchParams({
+    action: "TEMPLATE",
+    text: title,
+    dates,
+    ...(description ? { details: description } : {}),
+    ...(location ? { location } : {}),
+  });
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
 export function capitalise(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }

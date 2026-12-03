@@ -1,5 +1,6 @@
+import { useState } from "react";
 import type { HillEvent, Profile, Rsvp } from "../lib/client";
-import { isLive, placeLabel, tagStyle, whenLabel } from "../lib/format";
+import { buildGoogleCalendarUrl, isLive, placeLabel, tagStyle, whenLabel } from "../lib/format";
 import { useRsvpToggle } from "../lib/rsvp";
 import { useToast } from "./Toast";
 
@@ -22,6 +23,7 @@ export function EventCard({
   const live = isLive(event, now);
   const rsvp = useRsvpToggle(event.id, rsvps, profile);
   const toast = useToast();
+  const [showCalPrompt, setShowCalPrompt] = useState(false);
 
   return (
     <article className={`event-card ${compact ? "compact" : ""}`} onClick={() => onOpen(event)}>
@@ -51,14 +53,38 @@ export function EventCard({
             disabled={rsvp.busy}
             onClick={async (e) => {
               e.stopPropagation();
+              const wasGoing = rsvp.going;
               const err = await rsvp.toggle();
-              if (err) toast(`Couldn't update: ${err}`);
-              else if (!rsvp.going) toast("You're in! 🎉");
+              if (err) {
+                toast(`Couldn't update: ${err}`);
+              } else if (!wasGoing) {
+                toast("You're in! 🎉");
+                setShowCalPrompt(true);
+              } else {
+                setShowCalPrompt(false);
+              }
             }}
           >
             {rsvp.going ? "✓ I'm in" : "I'm in"}
           </button>
         </div>
+        {showCalPrompt && (
+          <div className="gcal-prompt" onClick={(e) => e.stopPropagation()}>
+            <span>Add to Google Calendar?</span>
+            <a
+              href={buildGoogleCalendarUrl(event)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="gcal-yes"
+              onClick={() => setShowCalPrompt(false)}
+            >
+              Add
+            </a>
+            <button className="gcal-no" onClick={() => setShowCalPrompt(false)}>
+              No thanks
+            </button>
+          </div>
+        )}
       </div>
     </article>
   );

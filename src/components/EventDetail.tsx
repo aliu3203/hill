@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { buildIcs } from "../../amplify/shared/hill";
 import { client, firstError, isOwner, type HillEvent, type Profile, type Rsvp } from "../lib/client";
-import { capitalise, fmtTime, isLive, placeLabel, tagStyle, whenLabel } from "../lib/format";
+import { buildGoogleCalendarUrl, capitalise, fmtTime, isLive, placeLabel, tagStyle, whenLabel } from "../lib/format";
 import { useRsvpToggle } from "../lib/rsvp";
 import { Modal } from "./Modal";
 import { useToast } from "./Toast";
@@ -32,6 +32,7 @@ export function EventDetail({
   const style = tagStyle(event.tags);
   const [reporting, setReporting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [showCalPrompt, setShowCalPrompt] = useState(false);
 
   function downloadIcs() {
     const ics = buildIcs(event, location.origin);
@@ -90,9 +91,16 @@ export function EventDetail({
           className={`primary-button ${rsvp.going ? "done" : ""}`}
           disabled={rsvp.busy}
           onClick={async () => {
+            const wasGoing = rsvp.going;
             const err = await rsvp.toggle();
-            if (err) toast(`Couldn't update: ${err}`);
-            else if (!rsvp.going) toast("You're in! 🎉");
+            if (err) {
+              toast(`Couldn't update: ${err}`);
+            } else if (!wasGoing) {
+              toast("You're in! 🎉");
+              setShowCalPrompt(true);
+            } else {
+              setShowCalPrompt(false);
+            }
           }}
         >
           {rsvp.going ? "✓ You're in · tap to undo" : "I'm in"}
@@ -101,6 +109,23 @@ export function EventDetail({
           Save to calendar
         </button>
       </div>
+      {showCalPrompt && (
+        <div className="gcal-prompt">
+          <span>Add to Google Calendar?</span>
+          <a
+            href={buildGoogleCalendarUrl(event)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="gcal-yes"
+            onClick={() => setShowCalPrompt(false)}
+          >
+            Add
+          </a>
+          <button className="gcal-no" onClick={() => setShowCalPrompt(false)}>
+            No thanks
+          </button>
+        </div>
+      )}
       <p className="muted small">{rsvp.count === 1 ? "1 person is going" : `${rsvp.count} people are going`}</p>
 
       {mine && rsvps.length > 0 && (
