@@ -107,7 +107,59 @@ function fmtHour(h: number): string {
 }
 
 // ---------------------------------------------------------------------------
-// Now-line: red horizontal rule at the current time, only shown for today.
+// Multi-day helpers
+
+// Returns true if the event spans the given day key (YYYY-MM-DD in LA time).
+// An event spans a day if it starts on or before that day's end (23:59:59)
+// and ends on or after that day's start (00:00:00).
+function eventSpansDay(e: HillEvent, dayKey: string): boolean {
+  // Build midnight-start and midnight-end for dayKey in LA time.
+  const dayStartMs = new Date(dayKey + "T00:00:00").getTime();
+  const dayEndMs   = new Date(dayKey + "T23:59:59").getTime();
+  const eStartMs   = new Date(e.startsAt).getTime();
+  const eEndMs     = new Date(e.endsAt).getTime();
+  return eStartMs <= dayEndMs && eEndMs >= dayStartMs;
+}
+
+// Is this event starting on this exact day key?
+function startsOnDay(e: HillEvent, dayKey: string): boolean {
+  return laDateKey(new Date(e.startsAt)) === dayKey;
+}
+
+// Is this event ending on this exact day key?
+function endsOnDay(e: HillEvent, dayKey: string): boolean {
+  return laDateKey(new Date(e.endsAt)) === dayKey;
+}
+
+// For the time-grid: how many full days does this event span?
+function isMultiDay(e: HillEvent): boolean {
+  return laDateKey(new Date(e.startsAt)) !== laDateKey(new Date(e.endsAt));
+}
+
+// For a continuation or start segment on a given day, compute top and height
+// within the 24-hour grid.
+function segmentGeometry(e: HillEvent, dayKey: string): { top: number; height: number; label: string } {
+  const startsHere = startsOnDay(e, dayKey);
+  const endsHere   = endsOnDay(e, dayKey);
+  const startLabel = fmt(new Date(e.startsAt), { hour: "numeric", minute: "2-digit" });
+  const endLabel   = fmt(new Date(e.endsAt),   { hour: "numeric", minute: "2-digit" });
+
+  if (startsHere && endsHere) {
+    // Single-day: normal block
+    return { top: topPx(e.startsAt), height: heightPx(e.startsAt, e.endsAt), label: `${startLabel}–${endLabel}` };
+  }
+  if (startsHere) {
+    // Starts here, continues past midnight — fill from start to bottom of grid
+    const top = topPx(e.startsAt);
+    return { top, height: TOTAL_PX - top, label: `${startLabel} → continues` };
+  }
+  if (endsHere) {
+    // Arrived from a previous day — fill from midnight to end time
+    return { top: 0, height: topPx(e.endsAt), label: `cont. → ${endLabel}` };
+  }
+  // Passes entirely through this day — fill the whole column
+  return { top: 0, height: TOTAL_PX, label: "all day (cont.)" };
+}
 
 function NowLine({ now }: { now: Date }) {
   const { hour, minute } = laHourMin(now.toISOString());
@@ -120,36 +172,36 @@ function NowLine({ now }: { now: Date }) {
 
 function GridEvent({
   event,
+  dayKey,
   now,
   onClick,
-  slim, // true in week view to save horizontal space
+  slim,
 }: {
   event: HillEvent;
+  dayKey: string;
   now: Date;
   onClick: () => void;
   slim?: boolean;
 }) {
   const style = tagStyle(event.tags);
   const live = isLive(event, now);
-  const top = topPx(event.startsAt);
-  const height = heightPx(event.startsAt, event.endsAt);
-  const startLabel = fmt(new Date(event.startsAt), { hour: "numeric", minute: "2-digit" });
-  const endLabel = fmt(new Date(event.endsAt), { hour: "numeric", minute: "2-digit" });
+  const { top, height, label } = segmentGeometry(event, dayKey);
+  const multi = isMultiDay(event);
 
   return (
     <button
-      className={`cal-grid-event ${live ? "live" : ""} ${slim ? "slim" : ""}`}
+      className={`cal-grid-event ${live ? "live" : ""} ${slim ? "slim" : ""} ${multi ? "multiday" : ""}`}
       style={{ top, height, background: style.tone }}
       onClick={(e) => {
         e.stopPropagation();
         onClick();
       }}
-      title={`${event.title} · ${startLabel}–${endLabel}`}
+      title={`${event.title} · ${label}`}
     >
       <span className="cal-grid-emoji">{style.emoji}</span>
       <span className="cal-grid-label">
         <b>{event.title}</b>
-        {!slim && <small>{startLabel}–{endLabel}</small>}
+        {!slim && <small>{label}</small>}
         {!slim && <small>{placeLabel(event)}</small>}
       </span>
     </button>
@@ -161,12 +213,14 @@ function GridEvent({
 // The outer wrapper supplies position:relative so events can be absolute.
 
 function GridColumn({
+  dayKey,
   events,
   now,
   isToday,
   onOpen,
   slim,
 }: {
+  dayKey: string;
   events: HillEvent[];
   now: Date;
   isToday: boolean;
@@ -183,7 +237,7 @@ function GridColumn({
       {isToday && <NowLine now={now} />}
       {/* Events */}
       {events.map((e) => (
-        <GridEvent key={e.id} event={e} now={now} onClick={() => onOpen(e)} slim={slim} />
+        <GridEvent key={e.id} event={e} dayKey={dayKey} now={now} onClick={() => onOpen(e)} slim={slim} />
       ))}
     </div>
   );
@@ -221,7 +275,7 @@ function DayView({
   const scrollRef = useRef<HTMLDivElement>(null);
   const key = laDateKey(anchor);
   const isToday = key === laDateKey(now);
-  const dayEvents = myEvents.filter((e) => laDateKey(new Date(e.startsAt)) === key);
+  const dayEvents = myEvents.filter((e) => eventSpansDay(e, key));
 
   // Scroll to 7 AM on mount so the user doesn't start at midnight.
   const didScroll = useRef(false);
@@ -244,7 +298,7 @@ function DayView({
       <div className="cal-timegrid-scroll" ref={scrollRef}>
         <HourGutter />
         <div className="cal-timegrid-cols">
-          <GridColumn events={dayEvents} now={now} isToday={isToday} onOpen={onOpen} />
+          <GridColumn dayKey={key} events={dayEvents} now={now} isToday={isToday} onOpen={onOpen} />
         </div>
       </div>
     </div>
@@ -298,9 +352,9 @@ function WeekView({
         <div className="cal-timegrid-cols week">
           {days.map((d) => {
             const key = laDateKey(d);
-            const dayEvents = myEvents.filter((e) => laDateKey(new Date(e.startsAt)) === key);
+            const dayEvents = myEvents.filter((e) => eventSpansDay(e, key));
             return (
-              <GridColumn key={key} events={dayEvents} now={now} isToday={key === todayKey} onOpen={onOpen} slim />
+              <GridColumn key={key} dayKey={key} events={dayEvents} now={now} isToday={key === todayKey} onOpen={onOpen} slim />
             );
           })}
         </div>
@@ -327,8 +381,16 @@ function MonthView({ anchor, myEvents, now, onOpen }: {
   const todayKey = laDateKey(now);
   const byDay = new Map<string, HillEvent[]>();
   for (const e of myEvents) {
-    const k = laDateKey(new Date(e.startsAt));
-    byDay.set(k, [...(byDay.get(k) ?? []), e]);
+    // Add event to every day it spans, not just its start day.
+    let cur = new Date(e.startsAt);
+    const endKey = laDateKey(new Date(e.endsAt));
+    while (true) {
+      const k = laDateKey(cur);
+      byDay.set(k, [...(byDay.get(k) ?? []), e]);
+      if (k === endKey) break;
+      cur = addDays(cur, 1);
+      if (cur > addDays(new Date(e.endsAt), 1)) break; // safety
+    }
   }
 
   return (
@@ -373,9 +435,9 @@ function MonthView({ anchor, myEvents, now, onOpen }: {
 // ---------------------------------------------------------------------------
 // Custom range view (day-by-day list, no time grid needed)
 
-function CustomView({ start, end, myEvents, rsvps, profile, now, onOpen }: {
+function CustomView({ start, end, myEvents, now, onOpen }: {
   start: Date; end: Date; myEvents: HillEvent[];
-  rsvps: Map<string, Rsvp[]>; profile: Profile; now: Date; onOpen: (e: HillEvent) => void;
+  now: Date; onOpen: (e: HillEvent) => void;
 }) {
   const days: Date[] = [];
   let cur = startOfDay(new Date(start));
@@ -385,7 +447,7 @@ function CustomView({ start, end, myEvents, rsvps, profile, now, onOpen }: {
     cur = addDays(cur, 1);
   }
   const todayKey = laDateKey(now);
-  const hasAny = days.some((d) => myEvents.some((e) => laDateKey(new Date(e.startsAt)) === laDateKey(d)));
+  const hasAny = days.some((d) => myEvents.some((e) => eventSpansDay(e, laDateKey(d))));
 
   return (
     <div className="cal-custom-view">
@@ -397,7 +459,7 @@ function CustomView({ start, end, myEvents, rsvps, profile, now, onOpen }: {
       )}
       {days.map((d) => {
         const key = laDateKey(d);
-        const dayEvents = myEvents.filter((e) => laDateKey(new Date(e.startsAt)) === key);
+        const dayEvents = myEvents.filter((e) => eventSpansDay(e, key));
         if (dayEvents.length === 0) return null;
         const isToday = key === todayKey;
         return (
@@ -410,19 +472,18 @@ function CustomView({ start, end, myEvents, rsvps, profile, now, onOpen }: {
               {dayEvents.map((e) => {
                 const style = tagStyle(e.tags);
                 const live = isLive(e, now);
-                const startLabel = fmt(new Date(e.startsAt), { hour: "numeric", minute: "2-digit" });
-                const endLabel = fmt(new Date(e.endsAt), { hour: "numeric", minute: "2-digit" });
+                const { label } = segmentGeometry(e, key);
                 return (
                   <button
                     key={e.id}
-                    className={`cal-custom-event-row ${live ? "live" : ""}`}
+                    className={`cal-custom-event-row ${live ? "live" : ""} ${isMultiDay(e) ? "multiday" : ""}`}
                     style={{ background: style.tone }}
                     onClick={() => onOpen(e)}
                   >
                     <span className="cal-grid-emoji">{style.emoji}</span>
                     <span className="cal-grid-label">
                       <b>{e.title}</b>
-                      <small>{startLabel}–{endLabel} · {placeLabel(e)}</small>
+                      <small>{label} · {placeLabel(e)}</small>
                     </span>
                   </button>
                 );
@@ -542,8 +603,6 @@ export function CalendarView({ events, rsvps, profile, now, onOpen }: Props) {
             start={customStart ? new Date(customStart + "T00:00") : now}
             end={customEnd   ? new Date(customEnd   + "T23:59") : addDays(now, 13)}
             myEvents={myEvents}
-            rsvps={rsvps}
-            profile={profile}
             now={now}
             onOpen={onOpen}
           />
