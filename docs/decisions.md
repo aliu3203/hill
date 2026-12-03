@@ -26,7 +26,12 @@ Accepted for the demo, to fix before a pilot:
 
 **Supersedes** the defaults in [AI features](ai-features.md#shared-setup) (`claude-opus-5-5`, with `claude-haiku-5-5` as the lower-cost option) and settles the "Which model?" row in [open questions](build-plan.md#open-questions).
 
-**Before it works,** the account must submit Anthropic's one-time use-case form for Bedrock. Until then every model call fails with "Model use case details have not been submitted for this account", and the app falls back: Snap a flyer opens the empty form, Ask Hill says it is unavailable.
+**Account setup Claude needs on Bedrock** (done on the personal account on 2026-12-03; repeat on the club account):
+
+1. Submit Anthropic's one-time use-case form: `aws bedrock put-use-case-for-model-access --form-data fileb://form.json`, where the JSON has `companyName`, `companyWebsite`, `intendedUsers`, `industryOption`, `otherIndustryOption` and `useCases`. Until then calls fail with "Model use case details have not been submitted".
+2. Have a default payment method that AWS Marketplace accepts. Anthropic models are billed through Marketplace; if it rejects the card, the subscription agreements are created and immediately terminated, and calls fail with `INVALID_PAYMENT_INSTRUMENT`. After fixing the card it took about 5 minutes for calls to succeed everywhere.
+
+Until both are done the app falls back: Snap a flyer opens the empty form, Ask Hill says it is unavailable.
 
 **Reopen if** flyer extraction misses the pass mark in the [evaluation](ai-features.md#evaluation) (try `global.anthropic.claude-sonnet-4-6` next), or once Claude Haiku 5.5 is available on the deploying account.
 
