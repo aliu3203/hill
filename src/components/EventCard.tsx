@@ -42,6 +42,9 @@ export function EventCard({
         <div className="event-meta">
           <span>◷ {whenLabel(event, now)}</span>
           <span>⌖ {placeLabel(event)}</span>
+          {event.visibility === "BUILDING" && (
+            <span className="visibility-badge">🏠 Building only</span>
+          )}
         </div>
         <div className="event-footer">
           <span className="people">

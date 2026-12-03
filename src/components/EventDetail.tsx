@@ -76,6 +76,11 @@ export function EventDetail({
           <span>☺</span> Hosted by {event.hostName}
           {mine ? " (you)" : ""}
         </li>
+        {event.visibility === "BUILDING" && (
+          <li>
+            <span>🏠</span> <span className="visibility-badge">Building only</span>
+          </li>
+        )}
       </ul>
       {event.description && <p className="detail-description">{event.description}</p>}
       <div className="tag-row">

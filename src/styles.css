@@ -143,6 +143,7 @@ h1, h2, h3 { font-family: var(--display); }
 .people { color: var(--muted); font-size: 11px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .im-in { border: 1.5px solid var(--ink); background: transparent; border-radius: 10px; padding: 6px 12px; font-weight: 800; font-size: 12px; white-space: nowrap; }
 .im-in.on { background: var(--ink); color: white; }
+.visibility-badge { display: inline-block; background: #fff1c2; color: #7a5c00; border-radius: 999px; padding: 2px 8px; font-size: 10px; font-weight: 800; letter-spacing: 0.3px; }
 
 .empty { text-align: center; padding: 56px 16px; color: var(--muted); }
 .empty h3 { color: var(--ink); margin: 8px 0 4px; font-size: 22px; }

@@ -14,6 +14,7 @@ const schema = a.schema({
   ProfileStatus: a.enum(["ACTIVE", "SUSPENDED"]),
   EventKind: a.enum(["EVENT", "HANGOUT"]),
   EventStatus: a.enum(["DRAFT", "PUBLISHED", "HELD", "REMOVED"]),
+  EventVisibility: a.enum(["PUBLIC", "BUILDING"]),
   ReportReason: a.enum(["SPAM", "INAPPROPRIATE", "UNSAFE", "OTHER"]),
 
   UserProfile: a
@@ -44,6 +45,8 @@ const schema = a.schema({
       endsAt: a.datetime().required(),
       tags: a.string().array().required(),
       hostName: a.string().required(),
+      hostPlaceId: a.string().required(),   // host's homePlaceId at post time
+      visibility: a.ref("EventVisibility").required(), // PUBLIC or BUILDING
       flyerKey: a.string(),
       dedupeKey: a.string(),
       expiresAt: a.timestamp(), // DynamoDB TTL, enabled in backend.ts

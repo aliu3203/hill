@@ -41,6 +41,7 @@ export function PostForm({
   );
   const [description, setDescription] = useState(flyer?.description ?? "");
   const [tags, setTags] = useState<string[]>((flyer?.tags ?? []).filter((t): t is string => !!t));
+  const [visibility, setVisibility] = useState<"PUBLIC" | "BUILDING">("PUBLIC");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -76,6 +77,8 @@ export function PostForm({
       endsAt: times.endsAt,
       tags: tags.slice(0, 3),
       hostName: profile.displayName,
+      hostPlaceId: profile.homePlaceId,
+      visibility,
       flyerKey: flyer?.s3Key,
       dedupeKey: dedupeKey(cleanTitle, placeId, times.startsAt),
       expiresAt: expiresAtFor(kind, times.endsAt),
@@ -166,6 +169,32 @@ export function PostForm({
         <fieldset>
           <legend>Vibe</legend>
           <InterestPicker value={tags} onChange={setTags} min={1} max={3} highlight={uncertain.has("tags")} />
+        </fieldset>
+        <fieldset>
+          <legend>Who can see this?</legend>
+          <div className="segmented wide" role="radiogroup" aria-label="Visibility">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={visibility === "PUBLIC"}
+              className={visibility === "PUBLIC" ? "active" : ""}
+              onClick={() => setVisibility("PUBLIC")}
+            >
+              🌐 Everyone on the Hill
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={visibility === "BUILDING"}
+              className={visibility === "BUILDING" ? "active" : ""}
+              onClick={() => setVisibility("BUILDING")}
+            >
+              🏠 My building only
+            </button>
+          </div>
+          {visibility === "BUILDING" && (
+            <p className="field-hint">Only residents of your building will see this in their feed and map.</p>
+          )}
         </fieldset>
         {error && <p className="banner error">{error}</p>}
         <button className="primary-button" type="submit" disabled={!valid || saving}>

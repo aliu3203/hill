@@ -18,6 +18,8 @@ interface EventRow {
   placeDetail?: string;
   tags?: string[];
   kind: string;
+  visibility?: string;
+  hostPlaceId?: string;
 }
 
 interface ModelResult {
@@ -73,6 +75,14 @@ async function upcomingEvents(): Promise<EventRow[]> {
   return rows.sort((a, b) => a.startsAt.localeCompare(b.startsAt)).slice(0, MAX_EVENTS);
 }
 
+// Remove building-only events the student can't see.
+function visibleTo(rows: EventRow[], homePlaceId: string | undefined): EventRow[] {
+  return rows.filter((e) => {
+    if (e.visibility === "BUILDING") return homePlaceId && e.hostPlaceId === homePlaceId;
+    return true; // PUBLIC or missing visibility field (old events) are always shown
+  });
+}
+
 function describeEvent(e: EventRow): string {
   const place = placeById(e.placeId)?.name ?? e.placeId;
   const where = e.placeDetail ? `${place} (${e.placeDetail})` : place;
@@ -87,7 +97,8 @@ export const handler: Schema["askHill"]["functionHandler"] = async (event) => {
 
   try {
     const events = await upcomingEvents();
-    if (events.length === 0) {
+    const visibleEvents = visibleTo(events, event.arguments.homePlaceId ?? undefined);
+    if (visibleEvents.length === 0) {
       return { reply: "Nothing is posted on the Hill for the next two weeks yet. Be the first: post a hangout!", eventIds: [] };
     }
     const home = placeById(event.arguments.homePlaceId);
@@ -101,8 +112,8 @@ export const handler: Schema["askHill"]["functionHandler"] = async (event) => {
       schema,
       maxTokens: 400,
       content: [
-        // The event list is the same for every user, so it goes first.
-        { text: asData("events", "id | kind | title | when | where | tags | description\n" + events.map(describeEvent).join("\n")) },
+        // The event list is personalised per user (visibility filtered), so it cannot be cached across users.
+        { text: asData("events", "id | kind | title | when | where | tags | description\n" + visibleEvents.map(describeEvent).join("\n")) },
         { text: asData("places", places) },
         {
           text: [
@@ -116,7 +127,7 @@ export const handler: Schema["askHill"]["functionHandler"] = async (event) => {
     });
 
     // Keep only IDs that were in the list we sent, so every card shown is a real event.
-    const known = new Set(events.map((e) => e.id));
+    const known = new Set(visibleEvents.map((e) => e.id));
     const eventIds = [...new Set(result.eventIds ?? [])].filter((id) => known.has(id)).slice(0, 5);
     return { reply: result.reply?.trim() || "Here's what I found.", eventIds };
   } catch (err) {
