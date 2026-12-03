@@ -1,5 +1,6 @@
 import { defineBackend } from "@aws-amplify/backend";
-import { Stack } from "aws-cdk-lib";
+import { RemovalPolicy, Stack } from "aws-cdk-lib";
+import { AttributeType, BillingMode, Table } from "aws-cdk-lib/aws-dynamodb";
 import { PolicyStatement } from "aws-cdk-lib/aws-iam";
 import { auth } from "./auth/resource";
 import { data } from "./data/resource";
@@ -36,6 +37,17 @@ for (const fn of [backend.extractFlyer, backend.askHill]) {
   eventTable.grantReadData(lambda);
   fn.addEnvironment("EVENT_TABLE_NAME", eventTable.tableName);
 }
+
+// Per-user daily counters for AI features (amplify/functions/usage.ts). Not in
+// the GraphQL API, so students can't reset their own counts. Rows expire on their own.
+const usageTable = new Table(Stack.of(backend.askHill.resources.lambda), "UsageLimits", {
+  partitionKey: { name: "pk", type: AttributeType.STRING },
+  billingMode: BillingMode.PAY_PER_REQUEST,
+  timeToLiveAttribute: "expiresAt",
+  removalPolicy: RemovalPolicy.DESTROY,
+});
+usageTable.grantReadWriteData(backend.askHill.resources.lambda);
+backend.askHill.addEnvironment("USAGE_TABLE_NAME", usageTable.tableName);
 
 flyerBucket.grantRead(backend.extractFlyer.resources.lambda, "flyers/*");
 backend.extractFlyer.addEnvironment("FLYER_BUCKET_NAME", flyerBucket.bucketName);

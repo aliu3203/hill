@@ -2,7 +2,8 @@ import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, ScanCommand } from "@aws-sdk/lib-dynamodb";
 import type { Schema } from "../../data/resource";
 import { asData, structuredCall } from "../bedrock";
-import { HILL_TZ, PLACES, describeLaNow, placeById } from "../../shared/hill";
+import { ASK_HILL_DAILY_LIMIT, HILL_TZ, PLACES, describeLaNow, placeById } from "../../shared/hill";
+import { refundQuota, takeQuota } from "../usage";
 
 const db = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
@@ -95,11 +96,25 @@ export const handler: Schema["askHill"]["functionHandler"] = async (event) => {
   const question = event.arguments.question.trim().slice(0, 500);
   if (!question) return { reply: "Ask me about anything happening on the Hill.", eventIds: [] };
 
+  // Daily limit per student, counted before any work so it also caps cost.
+  const userId = (event.identity as { sub?: string } | null)?.sub;
+  if (!userId) throw new Error("Not signed in");
+  const quota = await takeQuota("askHill", userId, ASK_HILL_DAILY_LIMIT);
+  if (!quota.allowed) {
+    return {
+      reply: `You've asked ${ASK_HILL_DAILY_LIMIT} questions today, the daily limit. Ask Hill resets at midnight; the feed and map still have everything.`,
+      eventIds: [],
+      remaining: 0,
+      limitReached: true,
+    };
+  }
+  const remaining = quota.remaining;
+
   try {
     const events = await upcomingEvents();
     const visibleEvents = visibleTo(events, event.arguments.homePlaceId ?? undefined);
     if (visibleEvents.length === 0) {
-      return { reply: "Nothing is posted on the Hill for the next two weeks yet. Be the first: post a hangout!", eventIds: [] };
+      return { reply: "Nothing is posted on the Hill for the next two weeks yet. Be the first: post a hangout!", eventIds: [], remaining };
     }
     const home = placeById(event.arguments.homePlaceId);
     const interests = (event.arguments.interests ?? []).filter(Boolean).join(", ");
@@ -129,9 +144,11 @@ export const handler: Schema["askHill"]["functionHandler"] = async (event) => {
     // Keep only IDs that were in the list we sent, so every card shown is a real event.
     const known = new Set(visibleEvents.map((e) => e.id));
     const eventIds = [...new Set(result.eventIds ?? [])].filter((id) => known.has(id)).slice(0, 5);
-    return { reply: result.reply?.trim() || "Here's what I found.", eventIds };
+    return { reply: result.reply?.trim() || "Here's what I found.", eventIds, remaining };
   } catch (err) {
     console.error("askHill failed", err);
-    return { reply: "Ask Hill is unavailable right now. Try the feed's Tonight filter instead.", eventIds: [], degraded: true };
+    // The question never got an answer, so it doesn't count against today's limit.
+    await refundQuota("askHill", userId);
+    return { reply: "Ask Hill is unavailable right now. Try the feed's Tonight filter instead.", eventIds: [], degraded: true, remaining: remaining + 1 };
   }
 };

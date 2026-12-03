@@ -729,6 +729,20 @@
               "type": "Boolean",
               "isRequired": false,
               "attributes": []
+            },
+            "remaining": {
+              "name": "remaining",
+              "isArray": false,
+              "type": "Int",
+              "isRequired": false,
+              "attributes": []
+            },
+            "limitReached": {
+              "name": "limitReached",
+              "isArray": false,
+              "type": "Boolean",
+              "isRequired": false,
+              "attributes": []
             }
           }
         }

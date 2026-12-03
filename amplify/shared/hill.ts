@@ -114,6 +114,14 @@ export function utcToLaLocal(iso: string): string {
 }
 
 // "Thursday, December 3, 2026, 8:15 PM" in Los Angeles, for prompts.
+// Today's date in Los Angeles as YYYY-MM-DD. Daily limits reset at LA midnight.
+export function laDateKey(now = new Date()): string {
+  return utcToLaLocal(now.toISOString()).slice(0, 10);
+}
+
+// Ask Hill questions each student may ask per Los Angeles day.
+export const ASK_HILL_DAILY_LIMIT = 30;
+
 export function describeLaNow(now = new Date()): string {
   return new Intl.DateTimeFormat("en-US", {
     timeZone: HILL_TZ,

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ASK_HILL_DAILY_LIMIT } from "../../amplify/shared/hill";
 import { client, type HillEvent, type Profile, type Rsvp } from "../lib/client";
 import { EventCard } from "./EventCard";
 
@@ -26,13 +27,16 @@ export function AskHill({
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState("");
   const [thinking, setThinking] = useState(false);
+  // Questions left today, as last reported by the server (null until the first answer).
+  const [remaining, setRemaining] = useState<number | null>(null);
+  const limitReached = remaining === 0;
   const bottom = useRef<HTMLDivElement>(null);
 
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [turns, thinking]);
 
   async function ask(question: string) {
     const q = question.trim();
-    if (!q || thinking) return;
+    if (!q || thinking || limitReached) return;
     setInput("");
     setTurns((t) => [...t, { role: "user", text: q }]);
     setThinking(true);
@@ -42,6 +46,8 @@ export function AskHill({
         homePlaceId: profile.homePlaceId,
         interests: (profile.interests ?? []).filter((i): i is string => !!i),
       });
+      if (typeof data?.remaining === "number") setRemaining(data.remaining);
+      if (data?.limitReached) setRemaining(0);
       setTurns((t) => [
         ...t,
         data
@@ -124,11 +130,26 @@ export function AskHill({
           void ask(input);
         }}
       >
-        <input value={input} onChange={(e) => setInput(e.target.value)} maxLength={500} placeholder="Anything chill tonight near De Neve?" aria-label="Ask Hill" autoComplete="off" />
-        <button type="submit" disabled={!input.trim() || thinking} aria-label="Send">
+        <input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          maxLength={500}
+          placeholder={limitReached ? "Daily limit reached. Back at midnight." : "Anything chill tonight near De Neve?"}
+          aria-label="Ask Hill"
+          autoComplete="off"
+          disabled={limitReached}
+        />
+        <button type="submit" disabled={!input.trim() || thinking || limitReached} aria-label="Send">
           ↑
         </button>
       </form>
+      {remaining !== null && remaining <= 5 && (
+        <p className="muted small chat-quota" role="status">
+          {limitReached
+            ? `You've used all ${ASK_HILL_DAILY_LIMIT} questions for today. Ask Hill resets at midnight.`
+            : `${remaining} ${remaining === 1 ? "question" : "questions"} left today.`}
+        </p>
+      )}
     </div>
   );
 }

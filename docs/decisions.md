@@ -2,6 +2,10 @@
 
 Decisions that change or settle something in the other spec pages. Newest first. Each entry says what was decided, why, and what would reopen it.
 
+## 2026-12-03: Ask Hill limited to 30 questions per student per day
+
+Enforced in the `askHill` Lambda, not the browser. Each question takes one from a counter in the `UsageLimits` DynamoDB table, keyed by feature, user and Los Angeles date, so it resets at midnight LA time. The check and the increment are one conditional update, so simultaneous requests cannot go over. The table is not in the GraphQL API, so students cannot reset their own count, and rows delete themselves after two days. A question whose model call fails is refunded. At the limit the model is not called; the reply says so and the chat box is disabled. The limit is `ASK_HILL_DAILY_LIMIT` in `amplify/shared/hill.ts`; changing it needs a backend deploy.
+
 ## 2026-12-03: Known gaps in the one-day build
 
 Accepted for the demo, to fix before a pilot:
@@ -11,7 +15,7 @@ Accepted for the demo, to fix before a pilot:
 | Owners can change the `owner` field of their own Event, Rsvp and UserProfile records (Amplify warns about this on deploy) | A user could hand a post to someone else. They cannot take one that isn't theirs | Field-level rule on `owner` allowing owners only `read` and `delete`. Not done yet because field-level rules can interfere with real-time subscriptions; test that first |
 | Any signed-in user can read every profile and every attendee list; the spec limits these to display names and to the event's host | Exposes home building and interests to other signed-in students | Field-level rules on UserProfile, and a host-only rule for Rsvp lists |
 | A user could create a UserProfile under another user's ID before that user signs up | Blocks that person's onboarding | Set `userId` from the caller's identity in a custom mutation |
-| No per-user daily limits on flyer scans and Ask Hill | Credits | Counters in DynamoDB as in [cost controls](ai-features.md#cost-controls) |
+| No per-user daily limit on flyer scans (Ask Hill's limit of 30 a day is built, see below) | Credits | Reuse `amplify/functions/usage.ts` in `extractFlyer` with a limit of 10 |
 | No screening of post text at publish | Inappropriate posts go live; the report button is the only check | The `publishEvent` mutation from the spec |
 | "My building only" posts are hidden by the app's feed and by Ask Hill, but the API still returns them to every signed-in user | Anyone who calls the API directly can read building-only posts | Enforce visibility on the server: a custom list query, or separate per-building records |
 | Pushes deploy the frontend only; `amplify/` changes reach the backend only when someone runs `npm run sandbox` | The site can ask for fields the backend doesn't have yet, so posts fail | A GitHub Actions job that deploys the backend on merge to `main` |
