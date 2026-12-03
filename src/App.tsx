@@ -8,6 +8,8 @@ import { Onboarding } from "./components/Onboarding";
 import { Feed } from "./components/Feed";
 import { AskHill } from "./components/AskHill";
 import { Me } from "./components/Me";
+import { Moderate } from "./components/Moderate";
+import { useIsModerator } from "./lib/moderator";
 import { EventDetail } from "./components/EventDetail";
 import { PostForm } from "./components/PostForm";
 import { ScanFlyer } from "./components/ScanFlyer";
@@ -17,7 +19,7 @@ import { Filters, type FilterState } from "./components/Filters";
 // MapLibre is large, so the map loads only when the Map tab is opened.
 const MapView = lazy(() => import("./components/MapView").then((m) => ({ default: m.MapView })));
 
-type Tab = "feed" | "map" | "ask" | "me";
+type Tab = "feed" | "map" | "ask" | "me" | "mod";
 
 export interface PostDraft {
   kind: "EVENT" | "HANGOUT";
@@ -112,7 +114,7 @@ function Shell({
 }) {
   const [tab, setTabState] = useState<Tab>(() => {
     const t = new URLSearchParams(location.search).get("tab");
-    return t === "map" || t === "ask" || t === "me" ? t : "feed";
+    return t === "map" || t === "ask" || t === "me" || t === "mod" ? t : "feed";
   });
   const setTab = useCallback((t: Tab) => {
     setTabState(t);
@@ -128,6 +130,7 @@ function Shell({
   const { events, ready, error } = useLiveEvents();
   const { byEvent } = useLiveRsvps();
   const now = useNow();
+  const isModerator = useIsModerator();
 
   const openEvent = useMemo(() => events.find((e) => e.id === openEventId) ?? null, [events, openEventId]);
 
@@ -151,6 +154,7 @@ function Shell({
           <TabButton tab="feed" current={tab} onSelect={setTab} icon="⌾" label="Feed" />
           <TabButton tab="map" current={tab} onSelect={setTab} icon="⌖" label="Map" />
           <TabButton tab="ask" current={tab} onSelect={setTab} icon="✦" label="Ask Hill" />
+          {isModerator && <TabButton tab="mod" current={tab} onSelect={setTab} icon="⚑" label="Moderate" />}
           <TabButton tab="me" current={tab} onSelect={setTab} icon={initials(profile.displayName)} label="Me" avatar />
         </nav>
         <div className="top-actions">
@@ -188,6 +192,7 @@ function Shell({
         )}
         {tab === "ask" && <AskHill {...common} />}
         {tab === "me" && <Me {...common} email={email} onProfile={onProfile} signOut={signOut} />}
+        {tab === "mod" && isModerator && <Moderate now={now} />}
       </main>
 
       <button className="fab" onClick={() => setPost({ kind: "HANGOUT" })} aria-label="Post a hangout">

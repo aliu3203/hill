@@ -9,7 +9,9 @@ export function useLiveEvents() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const sub = client.models.Event.observeQuery({ filter: { status: { eq: "PUBLISHED" } } }).subscribe({
+    // No server-side status filter: a post a moderator hides (PUBLISHED -> REMOVED)
+    // would then never reach this subscription and would linger on screen.
+    const sub = client.models.Event.observeQuery().subscribe({
       next: ({ items, isSynced }) => {
         setEvents(items.filter((e) => e.status === "PUBLISHED"));
         if (isSynced) setReady(true);

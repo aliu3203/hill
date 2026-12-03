@@ -66,7 +66,7 @@ export function EventDetail({
       <h2 className="detail-title">{event.title}</h2>
       <ul className="detail-facts">
         <li>
-          <span>◷</span> {whenLabel(event, now)} – {fmtTime(event.endsAt)}
+          <span>◷</span> {isLive(event, now) ? whenLabel(event, now) : `${whenLabel(event, now)} – ${fmtTime(event.endsAt)}`}
         </li>
         <li>
           <span>⌖</span> {placeLabel(event)}

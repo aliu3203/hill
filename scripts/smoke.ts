@@ -119,6 +119,30 @@ async function main() {
     check("delete the hangout", !!del.data, errs(del.errors));
   }
 
+  // Report and moderate (only when the test user is in the "moderators" group)
+  const groups = session.tokens?.accessToken.payload["cognito:groups"];
+  if (Array.isArray(groups) && groups.includes("moderators")) {
+    const t = new Date().toISOString();
+    const post = await client.models.Event.create({
+      kind: "HANGOUT", status: "PUBLISHED", title: "Smoke test post to report", placeId: "covel-commons",
+      startsAt: t, endsAt: new Date(Date.now() + HANGOUT_LENGTH_MS).toISOString(), tags: ["food"], hostName: profile.displayName,
+    });
+    if (post.data) {
+      const rep = await client.models.Report.create({ eventId: post.data.id, reporterId: userId, reason: "SPAM", note: "smoke test", resolved: false });
+      check("report a post", !!rep.data, errs(rep.errors));
+      const open = await client.models.Report.list({ filter: { eventId: { eq: post.data.id } } });
+      check("moderator sees the report", open.data.length === 1, errs(open.errors));
+      const hidden = await client.models.Event.update({ id: post.data.id, status: "REMOVED" });
+      check("moderator hides the post", hidden.data?.status === "REMOVED", errs(hidden.errors));
+      const published = await client.models.Event.listEventsByStatus({ status: "PUBLISHED" });
+      check("hidden post leaves the published list", !published.data.some((e) => e.id === post.data!.id));
+      for (const r of open.data) await client.models.Report.delete({ id: r.id });
+      await client.models.Event.delete({ id: post.data.id });
+    } else check("create post to report", false, errs(post.errors));
+  } else {
+    console.log("- skipping moderation checks: the test user is not in the moderators group");
+  }
+
   // Snap a flyer
   for (const key of (process.env.FLYER_KEYS ?? "").split(",").filter(Boolean)) {
     const t0 = Date.now();
@@ -139,6 +163,37 @@ async function main() {
 
   const bad = await client.queries.extractFlyer({ s3Key: "../etc/passwd" });
   check("extractFlyer rejects bad keys", !!bad.data?.error, bad.data?.error);
+
+  // Access rules: a second, non-moderator user must not touch the first user's post.
+  const email2 = process.env.HILL_TEST2_EMAIL;
+  const password2 = process.env.HILL_TEST2_PASSWORD;
+  if (email2 && password2) {
+    const t = new Date().toISOString();
+    const post = await client.models.Event.create({
+      kind: "HANGOUT", status: "PUBLISHED", title: "Smoke test access check", placeId: "rieber-hall",
+      startsAt: t, endsAt: new Date(Date.now() + HANGOUT_LENGTH_MS).toISOString(), tags: ["food"], hostName: profile.displayName,
+    });
+    const id = post.data?.id;
+    await signOut();
+    await signIn({ username: email2, password: password2 });
+    if (id) {
+      const seen = await client.models.Event.get({ id });
+      check("other user can read a published post", seen.data?.id === id, errs(seen.errors));
+      const edit = await client.models.Event.update({ id, title: "hijacked" });
+      check("other user cannot edit it", !edit.data && !!edit.errors?.length, edit.data?.title);
+      const del = await client.models.Event.delete({ id });
+      check("other user cannot delete it", !del.data && !!del.errors?.length);
+    }
+    const reports = await client.models.Report.list();
+    check("non-moderator cannot read reports", !!reports.errors?.length && reports.data.length === 0);
+    const fake = await client.models.UserProfile.update({ userId, displayName: "hijacked" });
+    check("other user cannot edit someone's profile", !fake.data && !!fake.errors?.length);
+    await signOut();
+    await signIn({ username: email!, password: password! });
+    if (id) await client.models.Event.delete({ id });
+  } else {
+    console.log("- skipping access checks: set HILL_TEST2_EMAIL and HILL_TEST2_PASSWORD for a second account");
+  }
 
   await signOut();
   console.log(failures ? `\n${failures} check(s) failed` : "\nAll checks passed");
