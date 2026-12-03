@@ -109,6 +109,8 @@ const schema = a.schema({
     reply: a.string().required(),
     eventIds: a.id().array(),
     degraded: a.boolean(), // true when the model call failed and the reply is a fallback
+    remaining: a.integer(), // questions left today (ASK_HILL_DAILY_LIMIT per Los Angeles day)
+    limitReached: a.boolean(), // true when today's limit was already used up
   }),
 
   askHill: a

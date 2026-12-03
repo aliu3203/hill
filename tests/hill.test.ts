@@ -82,3 +82,12 @@ test(".ics has a stable UID, place, 30-minute alarm and escaped text", () => {
   assert.match(ics, /\r\nGEO:34\.\d+;-118\.\d+\r\n/);
   assert.ok(ics.split("\r\n").every((line) => line.length <= 75), "lines are folded");
 });
+
+test("daily limits reset at midnight Los Angeles time, not UTC", async () => {
+  const { laDateKey } = await import("../amplify/shared/hill");
+  // 11:59 PM and 12:01 AM in LA (winter, UTC-8).
+  assert.equal(laDateKey(new Date("2026-12-05T07:59:00Z")), "2026-12-04");
+  assert.equal(laDateKey(new Date("2026-12-05T08:01:00Z")), "2026-12-05");
+  // 5 PM in LA is already the next day in UTC; the key must stay on the LA date.
+  assert.equal(laDateKey(new Date("2026-12-05T01:00:00Z")), "2026-12-04");
+});
