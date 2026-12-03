@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -b && tsc --noEmit -p amplify",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p amplify",
     "test": "node --test --import tsx \"tests/**/*.test.ts\"",
     "sandbox": "ampx sandbox --profile hill",
     "sandbox:once": "ampx sandbox --once --profile hill",
