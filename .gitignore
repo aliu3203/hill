@@ -17,3 +17,6 @@ packaged-template.yaml
 
 # Claude Code worktrees
 .claude/worktrees/
+
+# Local-only helper scripts
+*.local.ts

@@ -129,7 +129,7 @@ Decisions for the team. The spec assumes the first option in each case.
 | Question | Options | Assumed |
 |---|---|---|
 | Who can sign up? | Any UCLA email; or Hill residents only (no simple way to verify) | Any UCLA email |
-| Which model? | `claude-opus-5-5`; or `claude-haiku-5-5` if it passes the evaluation sets | Decide in week 2 from the evaluation results |
+| Which model? | `claude-opus-5-5`; or `claude-haiku-5-5` if it passes the evaluation sets | **Decided:** Claude Haiku 4.5. See [decisions](decisions.md) |
 | Amplify with GraphQL, or Express with REST? | See [architecture](architecture.md#alternatives-considered) | Amplify |
 | Who moderates during the pilot, and how fast must they respond? | | The four team members, within a day |
 | Which sending address for email? | A domain the club owns; or a single verified address | A club-owned domain |

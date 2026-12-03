@@ -1,0 +1,10 @@
+{
+  "name": "Hill",
+  "short_name": "Hill",
+  "description": "Everything happening on the UCLA Hill, in one app.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#faf7f1",
+  "theme_color": "#1d1a2c",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

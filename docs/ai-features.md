@@ -8,8 +8,8 @@ Hill uses Claude on Amazon Bedrock for three features. All three are single mode
 |---|---|
 | Client library | `@anthropic-ai/bedrock-sdk` (`AnthropicBedrockMantle` client) in the Node.js Lambdas |
 | Model | Read from one environment variable, `HILL_MODEL_ID`, shared by all functions |
-| Default model | `anthropic.claude-opus-5-5` |
-| Lower-cost option | `anthropic.claude-haiku-5-5` |
+| Model in use | `global.anthropic.claude-haiku-4-5-20251001-v1:0` (Claude Haiku 4.5). See [decisions](decisions.md#2026-12-03-claude-haiku-45-for-every-ai-feature) |
+| Original default | `anthropic.claude-opus-5-5`, with `anthropic.claude-haiku-5-5` as the lower-cost option; not available on the current account |
 | Output | Structured outputs with a JSON schema, so every response parses |
 | Region | `us-west-2` |
 
