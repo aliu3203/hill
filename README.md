@@ -55,6 +55,10 @@ Amplify Hosting builds from `amplify.yml`: connect this repository in the Amplif
 | 9 Save to calendar | Done, `.ics` with a 30-minute reminder |
 | 10 Ask Hill | Done, single question and answer |
 | 11 For-you alerts | Not yet. The feed has a "For you" filter |
-| 12 Report and remove | Report button and host delete done; moderator screen not yet (use the AWS console) |
+| 12 Report and remove | Done: report button, host delete, and a Moderate tab for the `moderators` group (hide post, dismiss). Suspending users not yet |
+
+## Smoke test and demo data
+
+`scripts/smoke.ts` signs in as a real user and checks the deployed backend end to end: posting, live delivery, I'm in, Ask Hill, flyer reading, moderation, and that a second user cannot change someone else's post. `scripts/seed.ts` posts `[Sample]` events timed around now; `--clean` removes them. Each script's header says which environment variables it needs.
 
 See [`docs/decisions.md`](docs/decisions.md) for why each cut was made.
