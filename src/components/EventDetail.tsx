@@ -111,7 +111,7 @@ export function EventDetail({
       </div>
       {showCalPrompt && (
         <div className="gcal-prompt">
-          <span>Add to Google Calendar?</span>
+          <span>Also add to Google Calendar?</span>
           <a
             href={buildGoogleCalendarUrl(event)}
             target="_blank"

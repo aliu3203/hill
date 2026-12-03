@@ -15,11 +15,12 @@ import { PostForm } from "./components/PostForm";
 import { ScanFlyer } from "./components/ScanFlyer";
 import { ToastProvider } from "./components/Toast";
 import { Filters, type FilterState } from "./components/Filters";
+import { CalendarView } from "./components/CalendarView";
 
 // MapLibre is large, so the map loads only when the Map tab is opened.
 const MapView = lazy(() => import("./components/MapView").then((m) => ({ default: m.MapView })));
 
-type Tab = "feed" | "map" | "ask" | "me" | "mod";
+type Tab = "feed" | "map" | "ask" | "cal" | "me" | "mod";
 
 export interface PostDraft {
   kind: "EVENT" | "HANGOUT";
@@ -114,7 +115,7 @@ function Shell({
 }) {
   const [tab, setTabState] = useState<Tab>(() => {
     const t = new URLSearchParams(location.search).get("tab");
-    return t === "map" || t === "ask" || t === "me" || t === "mod" ? t : "feed";
+    return t === "map" || t === "ask" || t === "me" || t === "mod" || t === "cal" ? t : "feed";
   });
   const setTab = useCallback((t: Tab) => {
     setTabState(t);
@@ -154,6 +155,7 @@ function Shell({
           <TabButton tab="feed" current={tab} onSelect={setTab} icon="⌾" label="Feed" />
           <TabButton tab="map" current={tab} onSelect={setTab} icon="⌖" label="Map" />
           <TabButton tab="ask" current={tab} onSelect={setTab} icon="✦" label="Ask Hill" />
+          <TabButton tab="cal" current={tab} onSelect={setTab} icon="📅" label="Calendar" />
           {isModerator && <TabButton tab="mod" current={tab} onSelect={setTab} icon="⚑" label="Moderate" />}
           <TabButton tab="me" current={tab} onSelect={setTab} icon={initials(profile.displayName)} label="Me" avatar />
         </nav>
@@ -161,7 +163,7 @@ function Shell({
           <button className="scan-chip" onClick={() => setScanning(true)}>
             <span>✦</span> Snap a flyer
           </button>
-          <button className="create-button" onClick={() => setPost({ kind: "HANGOUT" })}>
+          <button className="create-button" onClick={() => setPost({ kind: "EVENT" })}>
             <span>＋</span> Post
           </button>
         </div>
@@ -191,6 +193,7 @@ function Shell({
           </>
         )}
         {tab === "ask" && <AskHill {...common} />}
+        {tab === "cal" && <CalendarView events={events} rsvps={byEvent} profile={profile} now={now} onOpen={(e) => showEvent(e.id)} />}
         {tab === "me" && <Me {...common} email={email} onProfile={onProfile} signOut={signOut} />}
         {tab === "mod" && isModerator && <Moderate now={now} />}
       </main>

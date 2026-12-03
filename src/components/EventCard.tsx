@@ -70,7 +70,7 @@ export function EventCard({
         </div>
         {showCalPrompt && (
           <div className="gcal-prompt" onClick={(e) => e.stopPropagation()}>
-            <span>Add to Google Calendar?</span>
+            <span>Also add to Google Calendar?</span>
             <a
               href={buildGoogleCalendarUrl(event)}
               target="_blank"
