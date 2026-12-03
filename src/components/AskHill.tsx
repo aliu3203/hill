@@ -28,7 +28,7 @@ export function AskHill({
   const [thinking, setThinking] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
 
-  useEffect(() => bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" }), [turns, thinking]);
+  useEffect(() => { bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [turns, thinking]);
 
   async function ask(question: string) {
     const q = question.trim();

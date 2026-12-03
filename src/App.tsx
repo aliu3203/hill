@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
+import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useAuthenticator } from "@aws-amplify/ui-react";
 import { fetchUserAttributes } from "aws-amplify/auth";
 import { client, type FlyerDraft, type HillEvent, type Profile } from "./lib/client";
@@ -19,6 +19,40 @@ import { CalendarView } from "./components/CalendarView";
 
 // MapLibre is large, so the map loads only when the Map tab is opened.
 const MapView = lazy(() => import("./components/MapView").then((m) => ({ default: m.MapView })));
+
+// Catches render errors inside a tab so one broken component can't blank the
+// whole shell. Shows the actual error message to make debugging easier.
+class TabErrorBoundary extends Component<{ children: ReactNode }, { error: string | null }> {
+  state = { error: null };
+  static getDerivedStateFromError(e: unknown) {
+    return { error: e instanceof Error ? e.message : String(e) };
+  }
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="empty">
+          <span className="empty-emoji">⚠️</span>
+          <h3>Something went wrong</h3>
+          <p className="banner error" style={{ marginTop: 8 }}>{this.state.error}</p>
+          <button className="primary-button inline" onClick={() => this.setState({ error: null })}>
+            Try again
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function TabPane({ children }: { children: ReactNode }) {
+  return (
+    <TabErrorBoundary>
+      <Suspense fallback={<div className="empty">Loading…</div>}>
+        {children}
+      </Suspense>
+    </TabErrorBoundary>
+  );
+}
 
 type Tab = "feed" | "map" | "ask" | "cal" | "me" | "mod";
 
@@ -171,7 +205,7 @@ function Shell({
 
       <main className="main-content">
         {tab === "feed" && (
-          <>
+          <TabPane>
             <section className="hero">
               <div>
                 <p className="eyebrow">{fmtLongDay(now).toUpperCase()}</p>
@@ -182,20 +216,18 @@ function Shell({
             <Filters value={filters} onChange={setFilters} />
             {error && <p className="banner error">{error}</p>}
             <Feed {...common} filters={filters} ready={ready} onPost={() => setPost({ kind: "HANGOUT" })} />
-          </>
+          </TabPane>
         )}
         {tab === "map" && (
-          <>
+          <TabPane>
             <Filters value={filters} onChange={setFilters} />
-            <Suspense fallback={<div className="empty">Loading the map…</div>}>
-              <MapView {...common} filters={filters} />
-            </Suspense>
-          </>
+            <MapView {...common} filters={filters} />
+          </TabPane>
         )}
-        {tab === "ask" && <AskHill {...common} />}
-        {tab === "cal" && <CalendarView events={events} rsvps={byEvent} profile={profile} now={now} onOpen={(e) => showEvent(e.id)} />}
-        {tab === "me" && <Me {...common} email={email} onProfile={onProfile} signOut={signOut} />}
-        {tab === "mod" && isModerator && <Moderate now={now} />}
+        {tab === "ask" && <TabPane><AskHill {...common} /></TabPane>}
+        {tab === "cal" && <TabPane><CalendarView events={events} rsvps={byEvent} profile={profile} now={now} onOpen={(e) => showEvent(e.id)} /></TabPane>}
+        {tab === "me" && <TabPane><Me {...common} email={email} onProfile={onProfile} signOut={signOut} /></TabPane>}
+        {tab === "mod" && isModerator && <TabPane><Moderate now={now} /></TabPane>}
       </main>
 
       <button className="fab" onClick={() => setPost({ kind: "HANGOUT" })} aria-label="Post a hangout">
