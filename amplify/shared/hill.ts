@@ -28,31 +28,32 @@ export interface Place {
   kind: PlaceKind;
 }
 
-// Starting list from docs/data-and-api.md. Coordinates are approximate and
-// still need checking against a map before the pilot.
+// Starting list from docs/data-and-api.md. Coordinates come from OpenStreetMap
+// (Nominatim, checked 2026-12-03), except Carnesale Commons, which OpenStreetMap
+// does not name: that one is an estimate to confirm on the ground.
 export const PLACES: Place[] = [
-  { id: "rieber-hall", name: "Rieber Hall", aliases: ["Rieber", "Rieber lobby"], lat: 34.0718, lng: -118.4517, kind: "RESIDENCE" },
-  { id: "rieber-terrace", name: "Rieber Terrace", aliases: ["RT"], lat: 34.0723, lng: -118.4523, kind: "RESIDENCE" },
-  { id: "rieber-vista", name: "Rieber Vista", aliases: ["RV"], lat: 34.0713, lng: -118.4525, kind: "RESIDENCE" },
-  { id: "hedrick-hall", name: "Hedrick Hall", aliases: ["Hedrick"], lat: 34.0733, lng: -118.4527, kind: "RESIDENCE" },
-  { id: "hedrick-summit", name: "Hedrick Summit", aliases: ["Summit"], lat: 34.0739, lng: -118.4531, kind: "RESIDENCE" },
-  { id: "sproul-hall", name: "Sproul Hall", aliases: ["Sproul"], lat: 34.0723, lng: -118.4497, kind: "RESIDENCE" },
-  { id: "sproul-cove", name: "Sproul Cove", aliases: ["Cove"], lat: 34.0729, lng: -118.4492, kind: "RESIDENCE" },
-  { id: "sproul-landing", name: "Sproul Landing", aliases: ["Landing"], lat: 34.0732, lng: -118.4486, kind: "RESIDENCE" },
-  { id: "dykstra-hall", name: "Dykstra Hall", aliases: ["Dykstra"], lat: 34.0705, lng: -118.4502, kind: "RESIDENCE" },
-  { id: "de-neve-plaza", name: "De Neve Plaza", aliases: ["De Neve", "DN"], lat: 34.0702, lng: -118.4489, kind: "RESIDENCE" },
-  { id: "sunset-village", name: "Sunset Village", aliases: ["Sunvill", "Sunset"], lat: 34.0739, lng: -118.4506, kind: "RESIDENCE" },
-  { id: "saxon-suites", name: "Saxon Suites", aliases: ["Saxon"], lat: 34.0714, lng: -118.4479, kind: "RESIDENCE" },
-  { id: "hitch-suites", name: "Hitch Suites", aliases: ["Hitch"], lat: 34.0727, lng: -118.4476, kind: "RESIDENCE" },
-  { id: "olympic-hall", name: "Olympic Hall", aliases: ["Olympic"], lat: 34.0707, lng: -118.4529, kind: "RESIDENCE" },
-  { id: "centennial-hall", name: "Centennial Hall", aliases: ["Centennial"], lat: 34.0700, lng: -118.4521, kind: "RESIDENCE" },
-  { id: "covel-commons", name: "Covel Commons", aliases: ["Covel"], lat: 34.0731, lng: -118.4502, kind: "COMMONS" },
-  { id: "carnesale-commons", name: "Carnesale Commons", aliases: ["Carnesale"], lat: 34.0726, lng: -118.4535, kind: "COMMONS" },
-  { id: "bruin-plate", name: "Bruin Plate", aliases: ["BPlate", "B-Plate"], lat: 34.0720, lng: -118.4505, kind: "DINING" },
-  { id: "epicuria", name: "Epicuria at Covel", aliases: ["Epicuria", "Epic"], lat: 34.0733, lng: -118.4499, kind: "DINING" },
-  { id: "the-study-at-hedrick", name: "The Study at Hedrick", aliases: ["The Study", "Study"], lat: 34.0735, lng: -118.4522, kind: "DINING" },
-  { id: "rendezvous", name: "Rendezvous", aliases: ["Rende", "Rendez"], lat: 34.0716, lng: -118.4513, kind: "DINING" },
-  { id: "sunset-canyon-rec", name: "Sunset Canyon Recreation Center", aliases: ["Sunset Rec", "SCRC", "Sunset Canyon"], lat: 34.0748, lng: -118.4517, kind: "REC" },
+  { id: "rieber-hall", name: "Rieber Hall", aliases: ["Rieber", "Rieber lobby"], lat: 34.0720, lng: -118.4516, kind: "RESIDENCE" },
+  { id: "rieber-terrace", name: "Rieber Terrace", aliases: ["RT"], lat: 34.0726, lng: -118.4523, kind: "RESIDENCE" },
+  { id: "rieber-vista", name: "Rieber Vista", aliases: ["RV"], lat: 34.0719, lng: -118.4521, kind: "RESIDENCE" },
+  { id: "hedrick-hall", name: "Hedrick Hall", aliases: ["Hedrick"], lat: 34.0733, lng: -118.4523, kind: "RESIDENCE" },
+  { id: "hedrick-summit", name: "Hedrick Summit", aliases: ["Summit"], lat: 34.0740, lng: -118.4526, kind: "RESIDENCE" },
+  { id: "sproul-hall", name: "Sproul Hall", aliases: ["Sproul"], lat: 34.0721, lng: -118.4500, kind: "RESIDENCE" },
+  { id: "sproul-cove", name: "Sproul Cove", aliases: ["Cove"], lat: 34.0716, lng: -118.4509, kind: "RESIDENCE" },
+  { id: "sproul-landing", name: "Sproul Landing", aliases: ["Landing"], lat: 34.0715, lng: -118.4503, kind: "RESIDENCE" },
+  { id: "dykstra-hall", name: "Dykstra Hall", aliases: ["Dykstra"], lat: 34.0700, lng: -118.4501, kind: "RESIDENCE" },
+  { id: "de-neve-plaza", name: "De Neve Plaza", aliases: ["De Neve", "DN"], lat: 34.0708, lng: -118.4502, kind: "RESIDENCE" },
+  { id: "sunset-village", name: "Sunset Village", aliases: ["Sunvill", "Sunset"], lat: 34.0737, lng: -118.4505, kind: "RESIDENCE" },
+  { id: "saxon-suites", name: "Saxon Suites", aliases: ["Saxon"], lat: 34.0718, lng: -118.4529, kind: "RESIDENCE" },
+  { id: "hitch-suites", name: "Hitch Suites", aliases: ["Hitch"], lat: 34.0733, lng: -118.4539, kind: "RESIDENCE" },
+  { id: "olympic-hall", name: "Olympic Hall", aliases: ["Olympic"], lat: 34.0725, lng: -118.4534, kind: "RESIDENCE" },
+  { id: "centennial-hall", name: "Centennial Hall", aliases: ["Centennial"], lat: 34.0729, lng: -118.4538, kind: "RESIDENCE" },
+  { id: "covel-commons", name: "Covel Commons", aliases: ["Covel"], lat: 34.0730, lng: -118.4500, kind: "COMMONS" },
+  { id: "carnesale-commons", name: "Carnesale Commons", aliases: ["Carnesale"], lat: 34.0727, lng: -118.4532, kind: "COMMONS" },
+  { id: "bruin-plate", name: "Bruin Plate", aliases: ["BPlate", "B-Plate"], lat: 34.0718, lng: -118.4498, kind: "DINING" },
+  { id: "epicuria", name: "Epicuria at Covel", aliases: ["Epicuria", "Epic"], lat: 34.0731, lng: -118.4499, kind: "DINING" },
+  { id: "the-study-at-hedrick", name: "The Study at Hedrick", aliases: ["The Study", "Study"], lat: 34.0732, lng: -118.4523, kind: "DINING" },
+  { id: "rendezvous", name: "Rendezvous", aliases: ["Rende", "Rendez"], lat: 34.0726, lng: -118.4519, kind: "DINING" },
+  { id: "sunset-canyon-rec", name: "Sunset Canyon Recreation Center", aliases: ["Sunset Rec", "SCRC", "Sunset Canyon"], lat: 34.0748, lng: -118.4523, kind: "REC" },
 ];
 
 export const PLACE_IDS = PLACES.map((p) => p.id);
@@ -61,7 +62,7 @@ export function placeById(id: string | null | undefined): Place | undefined {
   return PLACES.find((p) => p.id === id);
 }
 
-export const HILL_CENTER = { lat: 34.0722, lng: -118.4508 };
+export const HILL_CENTER = { lat: 34.0724, lng: -118.4515 };
 
 // ---------------------------------------------------------------------------
 // Times. Stored in UTC, always shown in Los Angeles time (docs/data-and-api.md#times).

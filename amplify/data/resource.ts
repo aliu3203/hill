@@ -103,6 +103,7 @@ const schema = a.schema({
   AskHillReply: a.customType({
     reply: a.string().required(),
     eventIds: a.id().array(),
+    degraded: a.boolean(), // true when the model call failed and the reply is a fallback
   }),
 
   askHill: a

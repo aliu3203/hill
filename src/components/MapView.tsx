@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { GeolocateControl, Map as MapLibreMap, Marker, NavigationControl, type ErrorEvent } from "maplibre-gl";
+import "maplibre-gl/dist/maplibre-gl.css";
+import { GeolocateControl, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl, type ErrorEvent } from "maplibre-gl";
+// MapLibre runs tile parsing in a web worker shipped as a separate file; have
+// Vite emit it and tell MapLibre where it is, or the map fails to load.
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { HILL_CENTER, PLACES, placeById } from "../../amplify/shared/hill";
 import type { HillEvent, Profile, Rsvp } from "../lib/client";
 import { applyFilters } from "../lib/filter";
@@ -10,6 +14,8 @@ import type { FilterState } from "./Filters";
 // Free OpenStreetMap-based tiles, no API key. The spec's Amazon Location
 // Service tiles replace this on the club account (docs/decisions.md).
 const STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
+
+setWorkerUrl(workerUrl);
 
 export function MapView({
   events,
@@ -84,7 +90,8 @@ export function MapView({
         ev.stopPropagation();
         setSelected(placeId);
       });
-      markers.current.push(new Marker({ element: el }).setLngLat([place.lng, place.lat]).addTo(m));
+      // The teardrop's tip sits about 9px below the element box once rotated.
+      markers.current.push(new Marker({ element: el, anchor: "bottom", offset: [0, 9] }).setLngLat([place.lng, place.lat]).addTo(m));
     }
   }, [byPlace, selected, now]);
 

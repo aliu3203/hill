@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { useAuthenticator } from "@aws-amplify/ui-react";
 import { fetchUserAttributes } from "aws-amplify/auth";
 import { client, type FlyerDraft, type HillEvent, type Profile } from "./lib/client";
@@ -6,7 +6,6 @@ import { useLiveEvents, useLiveRsvps, useNow } from "./lib/live";
 import { fmtLongDay, initials } from "./lib/format";
 import { Onboarding } from "./components/Onboarding";
 import { Feed } from "./components/Feed";
-import { MapView } from "./components/MapView";
 import { AskHill } from "./components/AskHill";
 import { Me } from "./components/Me";
 import { EventDetail } from "./components/EventDetail";
@@ -14,6 +13,9 @@ import { PostForm } from "./components/PostForm";
 import { ScanFlyer } from "./components/ScanFlyer";
 import { ToastProvider } from "./components/Toast";
 import { Filters, type FilterState } from "./components/Filters";
+
+// MapLibre is large, so the map loads only when the Map tab is opened.
+const MapView = lazy(() => import("./components/MapView").then((m) => ({ default: m.MapView })));
 
 type Tab = "feed" | "map" | "ask" | "me";
 
@@ -25,31 +27,65 @@ export interface PostDraft {
 export function App() {
   const { user, signOut } = useAuthenticator((ctx) => [ctx.user]);
   const userId = user.userId;
+  // undefined = loading; null = confirmed no profile yet (show onboarding).
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined);
   const [email, setEmail] = useState("");
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
-    client.models.UserProfile.get({ userId })
-      .then(({ data, errors }) => {
-        if (cancelled) return;
-        if (errors?.length) setLoadError(errors[0].message);
-        setProfile(data ?? null);
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        setLoadError(err instanceof Error ? err.message : String(err));
-        setProfile(null);
-      });
+    setLoadError(null);
+    // Retry a couple of times: right after sign-in, or on a flaky phone
+    // connection, the first call can fail. A failed load must never be read
+    // as "no profile", or a returning user would be sent to onboarding.
+    (async () => {
+      let lastError = "Unknown error";
+      for (let i = 0; i < 3 && !cancelled; i++) {
+        if (i > 0) await new Promise((r) => setTimeout(r, 800 * i));
+        try {
+          const { data, errors } = await client.models.UserProfile.get({ userId });
+          if (!errors?.length) {
+            if (!cancelled) setProfile(data ?? null);
+            return;
+          }
+          lastError = errors.map((e) => e.message).join("; ");
+        } catch (err) {
+          lastError = err instanceof Error ? err.message : String(err);
+        }
+      }
+      if (!cancelled) setLoadError(lastError);
+    })();
     fetchUserAttributes()
       .then((attrs) => !cancelled && setEmail(attrs.email ?? ""))
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, [userId]);
+  }, [userId, attempt]);
 
+  if (loadError && profile === undefined) {
+    return (
+      <div className="onboarding">
+        <div className="onboarding-card">
+          <div className="brand big">
+            Hill<span className="brand-dot">.</span>
+          </div>
+          <h1>Couldn't connect.</h1>
+          <p className="muted">Check your connection and try again.</p>
+          <p className="banner error">{loadError}</p>
+          <div className="row-actions">
+            <button className="primary-button inline" onClick={() => setAttempt((a) => a + 1)}>
+              Try again
+            </button>
+            <button className="link-button" onClick={signOut}>
+              Sign out
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
   if (profile === undefined) return <div className="splash">Hill.</div>;
 
   return (
@@ -57,7 +93,7 @@ export function App() {
       {profile ? (
         <Shell profile={profile} email={email} onProfile={setProfile} signOut={signOut} />
       ) : (
-        <Onboarding userId={userId} email={email} error={loadError} onDone={setProfile} signOut={signOut} />
+        <Onboarding userId={userId} email={email} onDone={setProfile} signOut={signOut} />
       )}
     </ToastProvider>
   );
@@ -74,7 +110,17 @@ function Shell({
   onProfile: (p: Profile) => void;
   signOut: () => void;
 }) {
-  const [tab, setTab] = useState<Tab>("feed");
+  const [tab, setTabState] = useState<Tab>(() => {
+    const t = new URLSearchParams(location.search).get("tab");
+    return t === "map" || t === "ask" || t === "me" ? t : "feed";
+  });
+  const setTab = useCallback((t: Tab) => {
+    setTabState(t);
+    const url = new URL(location.href);
+    if (t === "feed") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", t);
+    history.replaceState(null, "", url);
+  }, []);
   const [filters, setFilters] = useState<FilterState>({ time: "week", interest: null });
   const [openEventId, setOpenEventId] = useState<string | null>(() => new URLSearchParams(location.search).get("event"));
   const [post, setPost] = useState<PostDraft | null>(null);
@@ -135,7 +181,9 @@ function Shell({
         {tab === "map" && (
           <>
             <Filters value={filters} onChange={setFilters} />
-            <MapView {...common} filters={filters} />
+            <Suspense fallback={<div className="empty">Loading the map…</div>}>
+              <MapView {...common} filters={filters} />
+            </Suspense>
           </>
         )}
         {tab === "ask" && <AskHill {...common} />}

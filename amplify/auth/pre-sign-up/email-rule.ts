@@ -14,5 +14,5 @@ export function isAllowedEmail(email: unknown, domains: string[] = ALLOWED_EMAIL
 
 export function rejectionMessage(domains: string[] = ALLOWED_EMAIL_DOMAINS): string {
   const list = domains.map((d) => `@${d}`).join(" or ");
-  return `Hill is for UCLA students. Please sign up with your ${list} email.`;
+  return `Hill is for UCLA students. Please sign up with your ${list} email`;
 }

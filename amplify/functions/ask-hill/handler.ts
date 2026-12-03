@@ -121,6 +121,6 @@ export const handler: Schema["askHill"]["functionHandler"] = async (event) => {
     return { reply: result.reply?.trim() || "Here's what I found.", eventIds };
   } catch (err) {
     console.error("askHill failed", err);
-    return { reply: "Ask Hill is unavailable right now. Try the feed's Tonight filter instead.", eventIds: [] };
+    return { reply: "Ask Hill is unavailable right now. Try the feed's Tonight filter instead.", eventIds: [], degraded: true };
   }
 };
