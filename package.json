@@ -11,7 +11,8 @@
     "test": "node --test --import tsx \"tests/**/*.test.ts\"",
     "sandbox": "ampx sandbox --profile hill",
     "sandbox:once": "ampx sandbox --once --profile hill",
-    "sandbox:delete": "ampx sandbox delete --profile hill"
+    "sandbox:delete": "ampx sandbox delete --profile hill",
+    "prebuild": "node scripts/prepare-outputs.mjs"
   },
   "engines": {
     "node": ">=22"
