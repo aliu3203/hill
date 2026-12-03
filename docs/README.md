@@ -9,6 +9,7 @@ Hill puts everything happening on the UCLA Hill in one app so students can find 
 | [Data and API](data-and-api.md) | Data models, access rules, API operations |
 | [AI features](ai-features.md) | Snap a flyer, Ask Hill, For-you alerts: pipelines, prompts, cost controls |
 | [Build plan](build-plan.md) | Three-week schedule, who owns what, risks, open questions |
+| [Decisions](decisions.md) | Decisions made since the specs were written: model choice, one-day scope |
 
 ## Status of the code in this repository
 
