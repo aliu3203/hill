@@ -45,8 +45,10 @@ const schema = a.schema({
       endsAt: a.datetime().required(),
       tags: a.string().array().required(),
       hostName: a.string().required(),
-      hostPlaceId: a.string().required(),   // host's homePlaceId at post time
-      visibility: a.ref("EventVisibility").required(), // PUBLIC or BUILDING
+      // Optional so events posted before these fields existed stay valid;
+      // the post form always sets both. Missing visibility means PUBLIC.
+      hostPlaceId: a.string(), // host's homePlaceId at post time
+      visibility: a.ref("EventVisibility"), // PUBLIC or BUILDING
       flyerKey: a.string(),
       dedupeKey: a.string(),
       expiresAt: a.timestamp(), // DynamoDB TTL, enabled in backend.ts

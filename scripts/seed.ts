@@ -64,6 +64,8 @@ async function main() {
   if (!email || !password) throw new Error("Set HILL_TEST_EMAIL and HILL_TEST_PASSWORD");
   await signIn({ username: email, password });
   const userId = (await fetchAuthSession()).userSub!;
+  const { data: profile } = await client.models.UserProfile.get({ userId });
+  if (!profile) throw new Error("This account has no profile yet: sign in to the app once first.");
 
   const existing = await client.models.Event.list({ filter: { title: { beginsWith: PREFIX } }, limit: 1000 });
   const mine = existing.data.filter((e) => e.owner?.split("::")[0] === userId);
@@ -86,6 +88,8 @@ async function main() {
         endsAt,
         tags: s.tags,
         hostName: s.host,
+        hostPlaceId: profile.homePlaceId,
+        visibility: "PUBLIC",
         dedupeKey: dedupeKey(title, s.placeId, startsAt),
         expiresAt: expiresAtFor(s.kind, endsAt),
       });
