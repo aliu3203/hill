@@ -250,6 +250,22 @@
               "isRequired": true,
               "attributes": []
             },
+            "hostPlaceId": {
+              "name": "hostPlaceId",
+              "isArray": false,
+              "type": "String",
+              "isRequired": false,
+              "attributes": []
+            },
+            "visibility": {
+              "name": "visibility",
+              "isArray": false,
+              "type": {
+                "enum": "EventVisibility"
+              },
+              "isRequired": false,
+              "attributes": []
+            },
             "flyerKey": {
               "name": "flyerKey",
               "isArray": false,
@@ -578,6 +594,13 @@
             "PUBLISHED",
             "HELD",
             "REMOVED"
+          ]
+        },
+        "EventVisibility": {
+          "name": "EventVisibility",
+          "values": [
+            "PUBLIC",
+            "BUILDING"
           ]
         },
         "ReportReason": {

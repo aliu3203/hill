@@ -13,6 +13,8 @@ Accepted for the demo, to fix before a pilot:
 | A user could create a UserProfile under another user's ID before that user signs up | Blocks that person's onboarding | Set `userId` from the caller's identity in a custom mutation |
 | No per-user daily limits on flyer scans and Ask Hill | Credits | Counters in DynamoDB as in [cost controls](ai-features.md#cost-controls) |
 | No screening of post text at publish | Inappropriate posts go live; the report button is the only check | The `publishEvent` mutation from the spec |
+| "My building only" posts are hidden by the app's feed and by Ask Hill, but the API still returns them to every signed-in user | Anyone who calls the API directly can read building-only posts | Enforce visibility on the server: a custom list query, or separate per-building records |
+| Pushes deploy the frontend only; `amplify/` changes reach the backend only when someone runs `npm run sandbox` | The site can ask for fields the backend doesn't have yet, so posts fail | A GitHub Actions job that deploys the backend on merge to `main` |
 | Carnesale Commons coordinates are an estimate; OpenStreetMap does not name it | Pin slightly off | Check on the ground |
 
 ## 2026-12-03: Claude Haiku 4.5 for every AI feature
