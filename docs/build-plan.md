@@ -13,20 +13,27 @@ Three weeks, four people. The plan front-loads the parts with outside dependenci
 
 ## Repository layout
 
+`amplify/` is the backend and `src/` is the frontend. Both names are fixed by the tools: the Amplify CLI looks for the backend in `amplify/`, and Vite looks for the React app in `src/`.
+
 ```
-amplify/
+amplify/           BACKEND: everything that runs on AWS
   auth/            Cognito config and the preSignUp function
   data/            Schema, access rules, places.json
   storage/         S3 bucket config
-  functions/       flyerExtract, askHill, matchAndNotify, icsExport
+  functions/       The Node.js Lambdas: flyerExtract, askHill, matchAndNotify, icsExport
   backend.ts       Wires it together; SQS, stream triggers, and IAM in CDK
-src/
+src/               FRONTEND: the React app that runs in the browser
   components/
   pages/
   lib/             API client, date helpers
 evals/             Test sets and the scoring script
 docs/
+prototype/         Early prototype, reference only
+index.html         Vite entry page
+package.json       One package for both halves
 ```
+
+The frontend imports the backend's schema type from `amplify/data/resource.ts`, which is how API calls in `src/` get type-checked against the data models. Nothing else crosses between the two folders.
 
 ## Schedule
 

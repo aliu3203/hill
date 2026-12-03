@@ -1,5 +1,19 @@
 node_modules/
-.aws-sam/
-packaged-template.yaml
 *.zip
 *.tar.gz
+.DS_Store
+
+# Vite build output for the real app (prototype/dist/ stays tracked)
+/dist/
+.env*.local
+
+# Amplify Gen 2
+.amplify/
+amplify_outputs*
+
+# Prototype SAM build artifacts
+.aws-sam/
+packaged-template.yaml
+
+# Claude Code worktrees
+.claude/worktrees/
