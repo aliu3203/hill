@@ -54,10 +54,28 @@ async function main() {
   } else check("profile exists", true);
   if (!profile) return;
 
-  // Post a hangout starting now at Rieber
+  // Post a hangout starting now at Rieber, while listening the way an open app does.
   const startsAt = new Date().toISOString();
   const endsAt = new Date(Date.now() + HANGOUT_LENGTH_MS).toISOString();
   const title = `Smoke test boba run ${Date.now() % 10000}`;
+  let postedAt = 0;
+  const pushed = new Promise<number>((resolve) => {
+    const sub = client.models.Event.onCreate().subscribe({
+      next: (e) => {
+        if (e.title === title) {
+          sub.unsubscribe();
+          resolve(Date.now() - postedAt);
+        }
+      },
+      error: (err: unknown) => console.error("subscription error", err),
+    });
+    setTimeout(() => {
+      sub.unsubscribe();
+      resolve(-1);
+    }, 10_000);
+  });
+  await new Promise((r) => setTimeout(r, 1500)); // let the subscription connect
+  postedAt = Date.now();
   const created = await client.models.Event.create({
     kind: "HANGOUT",
     status: "PUBLISHED",
@@ -75,6 +93,9 @@ async function main() {
   if (!event) return;
 
   try {
+    const ms = await pushed;
+    check(`open apps receive the new post live (${ms} ms)`, ms >= 0 && ms < 3000, ms < 0 ? "not received within 10 s" : undefined);
+
     const listed = await client.models.Event.listEventsByStatus({ status: "PUBLISHED", startsAt: { le: new Date(Date.now() + 60_000).toISOString() } });
     check("hangout appears in published list", !!listed.data?.some((e) => e.id === event.id), errs(listed.errors));
 

@@ -2,6 +2,19 @@
 
 Decisions that change or settle something in the other spec pages. Newest first. Each entry says what was decided, why, and what would reopen it.
 
+## 2026-12-03: Known gaps in the one-day build
+
+Accepted for the demo, to fix before a pilot:
+
+| Gap | Risk | Fix |
+|---|---|---|
+| Owners can change the `owner` field of their own Event, Rsvp and UserProfile records (Amplify warns about this on deploy) | A user could hand a post to someone else. They cannot take one that isn't theirs | Field-level rule on `owner` allowing owners only `read` and `delete`. Not done yet because field-level rules can interfere with real-time subscriptions; test that first |
+| Any signed-in user can read every profile and every attendee list; the spec limits these to display names and to the event's host | Exposes home building and interests to other signed-in students | Field-level rules on UserProfile, and a host-only rule for Rsvp lists |
+| A user could create a UserProfile under another user's ID before that user signs up | Blocks that person's onboarding | Set `userId` from the caller's identity in a custom mutation |
+| No per-user daily limits on flyer scans and Ask Hill | Credits | Counters in DynamoDB as in [cost controls](ai-features.md#cost-controls) |
+| No screening of post text at publish | Inappropriate posts go live; the report button is the only check | The `publishEvent` mutation from the spec |
+| Carnesale Commons coordinates are an estimate; OpenStreetMap does not name it | Pin slightly off | Check on the ground |
+
 ## 2026-12-03: Claude Haiku 4.5 for every AI feature
 
 **Decision.** All three AI features (Snap a flyer, Ask Hill, tagging and screening) use **Claude Haiku 4.5** on Bedrock through the cross-region inference profile `global.anthropic.claude-haiku-4-5-20251001-v1:0`. The model is read from the `HILL_MODEL_ID` environment variable set in `amplify/backend.ts`, so changing it is a one-line edit.
@@ -12,6 +25,8 @@ Decisions that change or settle something in the other spec pages. Newest first.
 - Availability. The account the build is running on (a personal AWS account, not the club account) cannot yet invoke the Claude 5 models or Claude Opus 4.7 and 4.8; Bedrock answers "not available for this account". Haiku 4.5, Sonnet 4.6 and Opus 4.5 and 4.6 work. Haiku 4.5 accepts images, so it covers flyer reading.
 
 **Supersedes** the defaults in [AI features](ai-features.md#shared-setup) (`claude-opus-5-5`, with `claude-haiku-5-5` as the lower-cost option) and settles the "Which model?" row in [open questions](build-plan.md#open-questions).
+
+**Before it works,** the account must submit Anthropic's one-time use-case form for Bedrock. Until then every model call fails with "Model use case details have not been submitted for this account", and the app falls back: Snap a flyer opens the empty form, Ask Hill says it is unavailable.
 
 **Reopen if** flyer extraction misses the pass mark in the [evaluation](ai-features.md#evaluation) (try `global.anthropic.claude-sonnet-4-6` next), or once Claude Haiku 5.5 is available on the deploying account.
 
