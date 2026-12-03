@@ -84,7 +84,7 @@ async function main() {
     startsAt,
     endsAt,
     tags: ["food"],
-    hostName: profile.displayName,
+    hostName: profile.displayName, hostPlaceId: profile.homePlaceId, visibility: "PUBLIC",
     dedupeKey: dedupeKey(title, "rieber-hall", startsAt),
     expiresAt: expiresAtFor("HANGOUT", endsAt),
   });
@@ -125,7 +125,7 @@ async function main() {
     const t = new Date().toISOString();
     const post = await client.models.Event.create({
       kind: "HANGOUT", status: "PUBLISHED", title: "Smoke test post to report", placeId: "covel-commons",
-      startsAt: t, endsAt: new Date(Date.now() + HANGOUT_LENGTH_MS).toISOString(), tags: ["food"], hostName: profile.displayName,
+      startsAt: t, endsAt: new Date(Date.now() + HANGOUT_LENGTH_MS).toISOString(), tags: ["food"], hostName: profile.displayName, hostPlaceId: profile.homePlaceId, visibility: "PUBLIC",
     });
     if (post.data) {
       const rep = await client.models.Report.create({ eventId: post.data.id, reporterId: userId, reason: "SPAM", note: "smoke test", resolved: false });
@@ -171,7 +171,7 @@ async function main() {
     const t = new Date().toISOString();
     const post = await client.models.Event.create({
       kind: "HANGOUT", status: "PUBLISHED", title: "Smoke test access check", placeId: "rieber-hall",
-      startsAt: t, endsAt: new Date(Date.now() + HANGOUT_LENGTH_MS).toISOString(), tags: ["food"], hostName: profile.displayName,
+      startsAt: t, endsAt: new Date(Date.now() + HANGOUT_LENGTH_MS).toISOString(), tags: ["food"], hostName: profile.displayName, hostPlaceId: profile.homePlaceId, visibility: "PUBLIC",
     });
     const id = post.data?.id;
     await signOut();
